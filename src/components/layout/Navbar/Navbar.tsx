@@ -129,7 +129,7 @@ export const Navbar: React.FC = () => {
               </span>
               <Link to="/store-locator" className={styles.contactLink}>
                 <MapPin size={14} />
-                <span>Store Locator</span>
+                <span>Find a Location</span>
               </Link>
             </div>
           </div>

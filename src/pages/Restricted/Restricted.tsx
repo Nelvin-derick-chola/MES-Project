@@ -33,13 +33,14 @@ export const Restricted: React.FC = () => {
             <div className={styles.section}>
               <h2 className={styles.sectionTitle}>Prohibited Items</h2>
               <ul className={styles.list}>
-                <li>Dangerous goods not properly declared</li>
+                <li>Radioactive materials</li>
                 <li>Illegal substances and narcotics</li>
                 <li>Firearms and ammunition</li>
                 <li>Explosives and flammable materials</li>
                 <li>Live animals (except by special arrangement)</li>
                 <li>Human remains</li>
-                <li>Counterfeit goods</li>
+                <li>Pornographic materials</li>
+                <li>Mineral concentrates</li>
               </ul>
             </div>
 

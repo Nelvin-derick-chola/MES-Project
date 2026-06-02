@@ -82,7 +82,7 @@ export const Privacy: React.FC = () => {
                 </div>
                 <div className={styles.contactRow}>
                   <span className={styles.contactLabel}>Phone:</span>
-                  <span>+260 971 269 390-29</span>
+                  <span>+260 971 269 390</span>
                 </div>
               </div>
             </div>

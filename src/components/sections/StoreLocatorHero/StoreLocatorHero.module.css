@@ -1,6 +1,6 @@
 .hero {
   width: 100%;
-  padding: clamp(32px, 5vw, 48px) 24px;
+  padding: clamp(24px, 4vw, 32px) clamp(16px, 3vw, 24px);
   background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
   border-bottom: 1px solid #dcfce7;
 }
@@ -12,14 +12,14 @@
 }
 
 .breadcrumb {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: #64748b;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   display: inline-block;
 }
 
 .separator {
-  margin: 0 6px;
+  margin: 0 4px;
   color: #94a3b8;
 }
 
@@ -27,49 +27,109 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
 .iconWrapper {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   background: rgba(34, 197, 94, 0.1);
-  border-radius: 14px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #22c55e;
 }
 
+.iconWrapper svg {
+  width: 22px;
+  height: 22px;
+}
+
 .title {
-  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 700;
   color: #0f172a;
 }
 
 .subtitle {
-  font-size: clamp(0.9rem, 3vw, 1.05rem);
+  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
   color: #64748b;
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero {
+    padding: 20px 16px;
+  }
+  
+  .titleWrapper {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  
+  .iconWrapper {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .iconWrapper svg {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .title {
+    font-size: 1.3rem;
+  }
+  
+  .subtitle {
+    font-size: 0.8rem;
+  }
+  
+  .breadcrumb {
+    font-size: 0.7rem;
+    margin-bottom: 10px;
+  }
 }
 
 @media (max-width: 480px) {
   .hero {
-    padding: 28px 16px;
+    padding: 16px 12px;
   }
   
   .titleWrapper {
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   
   .iconWrapper {
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  
+  .iconWrapper svg {
+    width: 18px;
+    height: 18px;
   }
   
   .title {
-    font-size: 1.5rem;
+    font-size: 1.2rem;
+  }
+  
+  .subtitle {
+    font-size: 0.75rem;
+  }
+  
+  .breadcrumb {
+    font-size: 0.65rem;
+  }
+  
+  .separator {
+    margin: 0 3px;
   }
 }

@@ -17,8 +17,8 @@ interface CTASectionProps {
 }
 
 export const CTASection: React.FC<CTASectionProps> = ({
-  title = 'Need a Custom Logistics Solution?',
-  subtitle = 'Our team of experts is ready to help you find the perfect shipping solution for your business.',
+  title = 'Need Reliable Logistics Services?',
+  subtitle = 'Whether you need transportation, freight forwarding, warehousing, or supply chain support, our experienced team is ready to help. Contact us today to discuss your logistics requirements and receive a customized service plan.',
   primaryButtonText = 'Get in Touch',
   onPrimaryClick,
   showQRCode = true,

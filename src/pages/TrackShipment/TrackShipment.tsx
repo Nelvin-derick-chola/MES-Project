@@ -1,145 +1,140 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { TrackingForm } from '../../components/sections/TrackShipment/TrackingForm/TrackingForm';
+import { trackShipment } from '../../services/trackingService';
 import { TrackingResult } from '../../components/sections/TrackShipment/TrackingResult/TrackingResult';
-import { useScrollToTop } from '../../hooks/useScrollToTop';
-import { AlertCircle, PackageX } from 'lucide-react';
+import { PackageSearch, Loader2, AlertCircle, Search } from 'lucide-react';
 import styles from './TrackShipment.module.css';
-
-const API_URL = import.meta.env.VITE_MES_API_URL || '/tracking-api';
 
 export const TrackShipment: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const trackingFromUrl = searchParams.get('tracking') || '';
-  const [submittedTracking, setSubmittedTracking] = useState(trackingFromUrl);
-  const [hasSearched, setHasSearched] = useState(false);
+  const initialTracking = searchParams.get('tracking') || '';
+  
+  const [trackingNumber, setTrackingNumber] = useState(initialTracking);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [trackingData, setTrackingData] = useState<any>(null);
-  
-  useScrollToTop();
+  const [result, setResult] = useState<{
+    shipmentDetail: any;
+    trackingTimeline: any[];
+    otherDetail: any;
+  } | null>(null);
 
   useEffect(() => {
-    if (trackingFromUrl) {
-      handleTrack(trackingFromUrl);
+    if (initialTracking) {
+      handleTrack(initialTracking);
     }
-  }, [trackingFromUrl]);
+  }, [initialTracking]);
 
-  const handleTrack = async (trackingNumber: string) => {
+  const handleTrack = async (trackingNum: string) => {
     setLoading(true);
     setError(null);
-    setSubmittedTracking(trackingNumber);
-    setHasSearched(true);
-    setSearchParams({ tracking: trackingNumber });
-    
+    setResult(null);
+
     try {
-      const url = `${API_URL}/trackshipment?barcode=${trackingNumber}`;
+      const data = await trackShipment(trackingNum.trim());
       
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      // ✅ Updated: Check the new response structure
-      if (data.status === true && data.data) {
-        setTrackingData(data);
+      if (data.hasData) {
+        setResult({
+          shipmentDetail: data.shipmentDetail,
+          trackingTimeline: data.trackingTimeline,
+          otherDetail: data.otherDetail,
+        });
       } else {
-        throw new Error(data.message || 'Shipment not found');
+        setError('Shipment not found. Please check the tracking number.');
       }
-      
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
-      setError(message);
-      console.error('Tracking error:', message);
+      setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Check if we have valid shipment data
-  const hasValidShipment = trackingData?.data?.parcelDetails?.barcode || trackingData?.data?.parcelDetails?.waybill;
-  
-  const isShipmentNotFound = hasSearched && !loading && !hasValidShipment && !error;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trackingNumber.trim()) return;
+    
+    setSearchParams({ tracking: trackingNumber });
+    await handleTrack(trackingNumber);
+  };
 
   return (
-    <main className={styles.trackShipment}>
-      <section className={styles.contentSection}>
-        <TrackingForm onSubmit={handleTrack} loading={loading} initialValue={submittedTracking}/>
-        
-        {/* Shipment Not Found */}
-        {isShipmentNotFound && !loading && (
-          <div className={styles.errorContainer}>
-            <div className={styles.notFoundCard}>
-              <div className={styles.notFoundIcon}>
-                <PackageX size={48} />
+    <div className={styles.trackShipment}>
+      <div className={styles.container}>
+        <div className={styles.header}>
+          <div className={styles.iconWrapper}>
+            <PackageSearch className={styles.headerIcon} />
+          </div>
+          <h1 className={styles.headerTitle}>Track Your Shipment</h1>
+          <p className={styles.headerSubtitle}>
+            Enter barcode or waybill number to track your package
+          </p>
+        </div>
+
+        <div className={styles.formWrapper}>
+          <div className={styles.formCard}>
+            <form onSubmit={handleSubmit} className={styles.form}>
+              <div className={styles.inputContainer}>
+                <div className={styles.inputWrapper}>
+                  <Search className={styles.searchIcon} />
+                  <input
+                    type="text"
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    placeholder="Enter barcode or waybill number"
+                    className={styles.trackingInput}
+                    disabled={loading}
+                    required
+                  />
+                </div>
               </div>
-              <h3 className={styles.notFoundTitle}>Shipment Not Found</h3>
-              <p className={styles.notFoundMessage}>
-                We couldn't find a shipment with tracking number <strong>{submittedTracking}</strong>.
-              </p>
-              <p className={styles.notFoundHint}>
-                Please check the tracking number and try again, or contact customer support for assistance.
-              </p>
-              <div className={styles.notFoundActions}>
-                <button 
-                  className={styles.retryButton}
-                  onClick={() => handleTrack(submittedTracking)}
+              <div className={styles.buttonWrapper}>
+                <button
+                  type="submit"
+                  disabled={loading || !trackingNumber.trim()}
+                  className={styles.submitButton}
                 >
-                  Try Again
+                  {loading ? (
+                    <>
+                      <Loader2 className={styles.spinner} />
+                      Submitting...
+                    </>
+                  ) : (
+                    'Submit'
+                  )}
                 </button>
-                <a href="/contact-us" className={styles.contactButton}>
-                  Contact Support
-                </a>
               </div>
-            </div>
+            </form>
           </div>
-        )}
+        </div>
 
-        {/* Other Errors */}
-        {error && !isShipmentNotFound && !loading && (
-          <div className={styles.errorContainer}>
-            <div className={styles.errorCard}>
-              <div className={styles.errorIcon}>
-                <AlertCircle size={48} />
-              </div>
-              <h3 className={styles.errorTitle}>Something went wrong</h3>
+        {error && (
+          <div className={styles.errorCard}>
+            <div className={styles.errorContent}>
+              <AlertCircle className={styles.errorIcon} />
               <p className={styles.errorMessage}>{error}</p>
-              <button 
-                className={styles.retryButton}
-                onClick={() => handleTrack(submittedTracking)}
-              >
-                Try Again
-              </button>
             </div>
           </div>
         )}
-        
-        {/* Show Results */}
-        {hasValidShipment && !loading && !error && (
-          <TrackingResult 
-            trackingData={trackingData}
-            trackingNumber={submittedTracking}
-          />
-        )}
 
-        {/* Loading State */}
         {loading && (
           <div className={styles.loadingContainer}>
-            <div className={styles.loadingCard}>
-              <div className={styles.loadingSpinner}>
-                <div className={styles.spinner} />
-              </div>
-              <h3 className={styles.loadingTitle}>Tracking your shipment</h3>
-              <p className={styles.loadingText}>
-                Please wait while we fetch the latest information for <strong>{submittedTracking}</strong>
-              </p>
+            <div className={styles.loadingContent}>
+              <Loader2 className={styles.loadingSpinner} />
+              <span>Fetching shipment information...</span>
             </div>
           </div>
         )}
-      </section>
-    </main>
+
+        {result && (
+          <div className={styles.resultsContainer}>
+            <TrackingResult
+              shipment={result.shipmentDetail}
+              timeline={result.trackingTimeline}
+              otherDetail={result.otherDetail}
+              trackingNumber={trackingNumber}
+            />
+          </div>
+        )}
+      </div>
+    </div>
   );
 };

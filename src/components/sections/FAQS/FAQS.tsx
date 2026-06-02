@@ -16,37 +16,37 @@ export const FAQS: React.FC = () => {
     {
       id: 1,
       question: "How do I track my recent local packages?",
-      answer: "Visit our tracking page on our website and enter your tracking number. (e.g., 0000352838). The tracking page provides up-to-date information on your shipment location and status.",
+      answer: "Visit out tracking page on our website and enter our trackingnumber that starts with and E and has 6 numbers ahead of the letter.",
     },
     {
       id: 2,
       question: "When will my shipment arrive?",
-      answer: "Delivery times vary based on the service selected and destination. Local deliveries typically take 1-3 business days, while international shipments may take 5-14 business days. You can track your shipment in real-time on our tracking page for the most accurate estimated delivery date.",
+      answer: "Tracking page provides up-to-date information on your shipment location.",
     },
     {
       id: 3,
       question: "What happens when my shipment is lost?",
-      answer: "We have a dedicated team that manages claims and they effectively communicate with our clients in such instances. Please contact our customer support immediately with your tracking number, and our claims team will initiate an investigation and guide you through the claims process.",
+      answer: "We have a dedicated team that manages claims and they effectively Communicates to our clients in such instances.",
     },
     {
       id: 4,
       question: "Do you offer customs clearance?",
-      answer: "Yes. We have a whole department for clearing whose responsibility is to look into our client's needs. Our customs clearance team handles all documentation, duties, and taxes to ensure smooth international shipments.",
+      answer: "Yes. We have a whole department for clearing whose responsibility is to look into our client’s needs.",
     },
     {
       id: 5,
       question: "What is the range of services for export?",
-      answer: "We offer road freight, airfreight, express courier, and sea freight for export shipments. Our export services include door-to-door delivery, customs documentation, and real-time tracking.",
+      answer: "We offer road freight, airfreight, express courier, sea freight.",
     },
     {
       id: 6,
       question: "What is the range of services for Import?",
-      answer: "We offer road freight, sea freight, airfreight, and express courier for import shipments. Our import services include customs clearance, warehousing, and last-mile delivery.",
+      answer: "We offer road freight, sea freight, airfreight and express courier.",
     },
     {
       id: 7,
       question: "What is the range of services for domestic courier?",
-      answer: "We offer City courier, domestic distribution, domestic road freight, overnight freight, door to door pickup and delivery service, and same day delivery for domestic shipments within Zambia.",
+      answer: "We offer City courier, domestic distribution, domestic road freight, overnight freight, door to door pickup and delivery service, same day delivery.",
     },
   ];
 

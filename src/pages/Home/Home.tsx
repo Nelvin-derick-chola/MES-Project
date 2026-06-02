@@ -21,6 +21,8 @@ export const Home: React.FC = () => {
     getLocationData();
   }, [getLocationData]);
 
+  
+
   return (
     <>
       <HeroCarousel 

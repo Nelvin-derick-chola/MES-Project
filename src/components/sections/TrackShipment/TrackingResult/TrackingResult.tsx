@@ -1,314 +1,357 @@
-import React from 'react';
-import { Package, Clock, CheckCircle, Truck, FileText, Send, User, Home } from 'lucide-react';
+import React, { useState } from 'react';
 import styles from './TrackingResult.module.css';
 
 interface TrackingEvent {
-  status_type: string;
-  status_comment: string;
+  t_id: string;
   status_timestamp: string;
-  cityname?: string;
-  city?: string;
+  location: string;
+  status_comment: string;
+  status: string;
 }
 
-interface ParcelDetails {
-  barcode: string;
-  waybill?: string;
-  // Sender fields
-  pickup_first_name?: string;
-  pickup_last_name?: string;
-  pickup_add_line_1?: string;
-  pickup_add_line_2?: string;
-  pickup_mobile_no?: string;
-  pickup_phone_no?: string;
-  // Receiver fields
-  delivery_first_name?: string;
-  delivery_last_name?: string;
-  delivery_add_line_1?: string;
-  delivery_add_line_2?: string;
-  delivery_mobile_no?: string;
-  delivery_phone_no?: string;
-  // Location fields
-  source_city_name?: string;
-  destination_city_name?: string;
-  origin?: string;
-  destination?: string;
-  // Status
-  current_parcel_status?: string;
-  status?: string;
-  pod?: string;
-  barcode_image?: string;
-}
-
-interface TrackingData {
-  parcelDetails: ParcelDetails;
-  parceltrack: TrackingEvent[];
-  parceltrackdetail?: {
-    pod?: string;
-    receiver_name?: string;
-    national_id?: string;
-    status?: string;
-    status_string?: string;
-  };
-}
-
-interface TrackingResponse {
-  status: boolean;
-  message: string;
-  data: TrackingData;
+interface OtherDetail {
+  receiver_name: string;
+  national_id: string;
+  pod: string;
 }
 
 interface TrackingResultProps {
-  trackingData: TrackingResponse | null;
+  shipment: any;
+  timeline: TrackingEvent[];
+  otherDetail?: OtherDetail | null;
   trackingNumber: string;
 }
 
 export const TrackingResult: React.FC<TrackingResultProps> = ({ 
-  trackingData,
+  shipment, 
+  timeline, 
+  otherDetail = null,
   trackingNumber 
 }) => {
-  if (!trackingData?.data) return null;
+  const [podImageError, setPodImageError] = useState(false);
+  const [showFullImage, setShowFullImage] = useState(false);
 
-  const parcelDetails = trackingData.data.parcelDetails;
-  const events: TrackingEvent[] = trackingData.data.parceltrack || [];
-  const trackDetail = trackingData.data.parceltrackdetail;
-  
-  // ✅ Build sender name from first and last name
-  const senderName = parcelDetails.pickup_first_name || parcelDetails.pickup_last_name 
-    ? `${parcelDetails.pickup_first_name || ''} ${parcelDetails.pickup_last_name || ''}`.trim()
-    : '-';
-  
-  // ✅ Build receiver name
-  const receiverName = trackDetail?.receiver_name || 
-    (parcelDetails.delivery_first_name || parcelDetails.delivery_last_name
-      ? `${parcelDetails.delivery_first_name || ''} ${parcelDetails.delivery_last_name || ''}`.trim()
-      : '-');
-  
-  // ✅ Get addresses
-  const senderAddress = parcelDetails.pickup_add_line_1 || parcelDetails.pickup_add_line_2 || '-';
-  const receiverAddress = parcelDetails.delivery_add_line_1 || parcelDetails.delivery_add_line_2 || '-';
-  
-  // ✅ Get phone numbers
-  const senderPhone = parcelDetails.pickup_mobile_no || parcelDetails.pickup_phone_no || '-';
-  const receiverPhone = parcelDetails.delivery_mobile_no || parcelDetails.delivery_phone_no || '-';
-  
-  // ✅ Get locations
-  const origin = parcelDetails.source_city_name || parcelDetails.origin || '-';
-  const destination = parcelDetails.destination_city_name || parcelDetails.destination || '-';
-  
-  // Get current status
-  const currentStatus = trackDetail?.status_string || parcelDetails.current_parcel_status || parcelDetails.status || events[0]?.status_comment || 'Pending';
-  
-  // Get POD image URL (fix the path)
- const podImage = trackDetail?.pod || parcelDetails.pod || parcelDetails.barcode_image;
-const podImageUrl = podImage?.startsWith('http') 
-  ? podImage 
-  : `http://116.202.29.37/mes1sep/public/images/${podImage?.replace(/ /g, '%20')}`;
-  
-  // Define status steps
-  const statusSteps = [
-    { label: 'Shipment Booked', icon: <FileText size={18} />, key: ['booked', 'drop off', 'created'] },
-    { label: 'Invoice Created', icon: <FileText size={18} />, key: ['invoice'] },
-    { label: 'Dispatched', icon: <Send size={18} />, key: ['dispatched'] },
-    { label: 'In Transit', icon: <Truck size={18} />, key: ['intransit', 'transit', 'received'] },
-    { label: 'Out for Delivery', icon: <User size={18} />, key: ['assigned', 'driver'] },
-    { label: 'Delivered', icon: <Home size={18} />, key: ['delivered'] },
-  ];
+  const formatDate = (dateStr: string) => {
+    if (!dateStr || dateStr === '0000-00-00 00:00:00') return 'N/A';
+    return new Date(dateStr).toLocaleString();
+  };
 
-  const getStepStatus = (stepKeys: string[]): 'completed' | 'current' | 'pending' => {
-    const statusLower = currentStatus.toLowerCase();
-    for (const key of stepKeys) {
-      if (statusLower.includes(key)) return 'current';
+  // timeline is  sorted with newest first
+  const latestStatus = timeline[0];
+  const isDelivered = latestStatus?.status_comment?.toLowerCase().includes('delivered') || 
+                      shipment?.current_parcel_status?.toLowerCase().includes('delivered');
+
+  // Helper functions
+  const getSenderName = () => shipment?.customer_name || 'N/A';
+  const getSenderAddress = () => {
+    const parts = [shipment?.customer_add1, shipment?.customer_add2, shipment?.customer_city].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : 'N/A';
+  };
+  const getSenderPhone = () => shipment?.customer_phone || 'N/A';
+  const getCollectionCenter = () => shipment?.collection_center_name || 'N/A';
+
+  const getReceiverName = () => {
+    if (otherDetail?.receiver_name && otherDetail.receiver_name !== '') {
+      return otherDetail.receiver_name;
     }
-    return 'pending';
+    return shipment?.receiver_name || shipment?.consignee_name || 'N/A';
   };
 
-  const getCurrentStatusMessage = (): string => {
-    const statusLower = currentStatus.toLowerCase();
-    if (statusLower.includes('delivered')) return 'Your package has been delivered successfully!';
-    if (statusLower.includes('assigned') || statusLower.includes('driver')) return 'Your package is out for delivery today!';
-    if (statusLower.includes('transit')) return 'Your package is on its way to the destination.';
-    if (statusLower.includes('dispatched')) return 'Your package has been dispatched from the collection center.';
-    if (statusLower.includes('invoice')) return 'Invoice has been created for your shipment.';
-    return currentStatus;
+  const getReceiverAddress = () => {
+    const parts = [shipment?.add_line_1, shipment?.add_line_2, shipment?.city_name].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : 'N/A';
+  };
+  
+  const getReceiverPhone = () => shipment?.parcel_phone_no || 'N/A';
+  const getDeliveryCenter = () => shipment?.delevery_center_name || 'N/A';
+
+  const getNationalId = () => {
+    if (otherDetail?.national_id && otherDetail.national_id !== '') {
+      return otherDetail.national_id;
+    }
+    return shipment?.national_id || 'N/A';
   };
 
-  const getStatusTimeMessage = (): string => {
-    if (events.length === 0) return '';
-    const latestEvent = events[0];
-    if (latestEvent?.status_timestamp) {
-      const date = new Date(latestEvent.status_timestamp);
-      if (currentStatus.toLowerCase().includes('delivered')) {
-        return `Delivered on ${date.toLocaleDateString('en-GB', {
-          day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        })}`;
+  const getPodImageUrl = () => {
+    let podPath = '';
+    
+    if (otherDetail?.pod && otherDetail.pod !== '') {
+      podPath = otherDetail.pod;
+    } 
+    else if (shipment?.pod && shipment.pod !== '') {
+      podPath = shipment.pod;
+    }
+    
+    if (podPath) {
+      if (podPath.includes('http')) {
+        const match = podPath.match(/\/([^\/]+\.jpg)$/);
+        if (match) {
+          podPath = match[1];
+        }
       }
-      return `Last updated: ${date.toLocaleDateString('en-GB', {
-        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      })}`;
+      
+      let cleanPod = podPath.trim();
+      cleanPod = cleanPod.replace(/\s+\./g, '.');
+      cleanPod = cleanPod.replace(/\/\//g, '/');
+      
+      return `/mes/public/images/pod/${encodeURIComponent(cleanPod)}`;
     }
-    return '';
+    
+    return null;
   };
+
+  const podImageUrl = getPodImageUrl();
+
+  // Get unique major statuses for timeline (from the timeline events)
+  const getMajorStatuses = () => {
+    const majorStatuses: TrackingEvent[] = [];
+    const seen = new Set<string>();
+    
+    // Define major status keywords in order of importance
+    const majorKeywords = [
+      'Drop Off Booked', 'Waybill Generated', 'Collection Booked',
+      'Invoice created', 'Invoice Created',
+      'Dispatched',
+      'Received at', 'Recieved at',
+      'In transit', 'Intransit',
+      'assigned to driver',
+      'DELIVERED', 'Delivered'
+    ];
+    
+    // Go through timeline events
+    for (const event of timeline) {
+      const comment = event.status_comment;
+      let isMajor = false;
+      
+      for (const keyword of majorKeywords) {
+        if (comment.toLowerCase().includes(keyword.toLowerCase())) {
+          isMajor = true;
+          break;
+        }
+      }
+      
+      if (isMajor) {
+        // Create a simplified version for display
+        let displayText = comment;
+        if (comment.toLowerCase().includes('invoice')) displayText = 'Invoice Created';
+        else if (comment.toLowerCase().includes('dispatched')) displayText = 'Dispatched';
+        else if (comment.toLowerCase().includes('received')) displayText = 'Received';
+        else if (comment.toLowerCase().includes('transit')) displayText = 'In Transit';
+        else if (comment.toLowerCase().includes('assigned')) displayText = 'Assigned to Driver';
+        else if (comment.toLowerCase().includes('delivered')) displayText = 'Delivered';
+        else if (comment.toLowerCase().includes('booked')) displayText = 'Shipment Booked';
+        else if (comment.toLowerCase().includes('generated')) displayText = 'Waybill Generated';
+        
+        if (!seen.has(displayText)) {
+          seen.add(displayText);
+          majorStatuses.push({ ...event, status_comment: displayText });
+        }
+      }
+    }
+    
+    // Sort by date (oldest first for timeline display)
+    return majorStatuses.sort((a, b) => 
+      new Date(a.status_timestamp).getTime() - new Date(b.status_timestamp).getTime()
+    );
+  };
+
+  const timelineSteps = getMajorStatuses();
+  const currentStepIndex = timelineSteps.length - 1;
 
   return (
     <div className={styles.trackingResult}>
-      {/* Parcel Details Section */}
-      <div className={styles.parcelSection}>
-        <h2 className={styles.sectionTitle}>
-          <Package size={20} />
-          Parcel Details
-        </h2>
-        
-        <div className={styles.fromToGrid}>
-          {/* From Column - Sender */}
-          <div className={styles.fromColumn}>
-            <div className={styles.columnHeader}>
-              <span className={styles.columnTitle}>From</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Name:</span>
-              <span className={styles.detailValue}>{senderName}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Address:</span>
-              <span className={styles.detailValue}>{senderAddress}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Phone:</span>
-              <span className={styles.detailValue}>{senderPhone}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Origin:</span>
-              <span className={styles.detailValue}>{origin}</span>
-            </div>
-          </div>
+      {/* Search Summary Bar */}
+      <div className={styles.searchSummary}>
+        <div className={styles.searchItem}>
+          <span className={styles.searchLabel}>Waybill:</span>
+          <span className={styles.searchValue}>{trackingNumber}</span>
+        </div>
+        <div className={styles.searchItem}>
+          <span className={styles.searchLabel}>Barcode:</span>
+          <span className={styles.searchValue}>{shipment?.barcode || trackingNumber}</span>
+        </div>
+        <div className={styles.searchItem}>
+          <span className={`${styles.statusBadge} ${isDelivered ? styles.delivered : styles.intransit}`}>
+            {isDelivered ? '✓ Delivered' : '● In Transit'}
+          </span>
+        </div>
+      </div>
 
-          {/* To Column - Receiver */}
-          <div className={styles.toColumn}>
-            <div className={styles.columnHeader}>
-              <span className={styles.columnTitle}>To</span>
+      {/* Parcel Details */}
+      <div className={styles.card}>
+        <div className={styles.cardHeader}>
+          <h3>📦 Parcel Details</h3>
+        </div>
+        <div className={styles.cardBody}>
+          <div className={styles.parcelDetails}>
+            <div className={styles.detailSection}>
+              <h4>From</h4>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Name:</span>
+                <span className={styles.detailValue}>{getSenderName()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Address:</span>
+                <span className={styles.detailValue}>{getSenderAddress()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Phone:</span>
+                <span className={styles.detailValue}>{getSenderPhone()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Collection Center:</span>
+                <span className={styles.detailValue}>{getCollectionCenter()}</span>
+              </div>
             </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Name:</span>
-              <span className={styles.detailValue}>{receiverName}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Address:</span>
-              <span className={styles.detailValue}>{receiverAddress}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Phone:</span>
-              <span className={styles.detailValue}>{receiverPhone}</span>
-            </div>
-            <div className={styles.detailRow}>
-              <span className={styles.detailLabel}>Destination:</span>
-              <span className={styles.detailValue}>{destination}</span>
+
+            <div className={styles.detailSection}>
+              <h4>To</h4>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Name:</span>
+                <span className={styles.detailValue}>{getReceiverName()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Address:</span>
+                <span className={styles.detailValue}>{getReceiverAddress()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Phone:</span>
+                <span className={styles.detailValue}>{getReceiverPhone()}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Delivery Center:</span>
+                <span className={styles.detailValue}>{getDeliveryCenter()}</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Timeline Section */}
-      <div className={styles.timelineSection}>
-        <h2 className={styles.sectionTitle}>
-          <Clock size={20} />
-          Shipment Progress
-        </h2>
-
-        {/* Status Message */}
-        <div className={styles.statusMessageCard}>
-          <div className={styles.statusMessageIcon}>
-            <CheckCircle size={24} />
+      {/* Timeline Steps - Shows simplified major statuses */}
+      {timelineSteps.length > 0 && (
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h3>📋 Timeline</h3>
           </div>
-          <div className={styles.statusMessageContent}>
-            <h3 className={styles.statusMessageTitle}>{getCurrentStatusMessage()}</h3>
-            <p className={styles.statusMessageTime}>{getStatusTimeMessage()}</p>
-          </div>
-        </div>
-
-        {/* Progress Steps */}
-        <div className={styles.progressSteps}>
-          {statusSteps.map((step, index) => {
-            const stepStatus = getStepStatus(step.key);
-            return (
-              <React.Fragment key={index}>
-                <div className={`${styles.progressStep} ${stepStatus === 'completed' ? styles.completed : stepStatus === 'current' ? styles.current : styles.pending}`}>
-                  <div className={styles.progressStepIcon}>
-                    {stepStatus === 'completed' ? <CheckCircle size={18} /> : step.icon}
+          <div className={styles.cardBody}>
+            <div className={styles.timelineHorizontal}>
+              {timelineSteps.map((step, index) => {
+                const isCurrent = index === currentStepIndex;
+                const isLast = index === timelineSteps.length - 1;
+                
+                return (
+                  <div key={step.t_id || index} className={styles.timelineStep}>
+                    <div className={styles.timelineStepIndicator}>
+                      <div className={`${styles.timelineStepDot} ${isCurrent ? styles.current : styles.completed}`}>
+                        {isCurrent && '✓'}
+                      </div>
+                      {!isLast && <div className={`${styles.timelineStepLine} ${!isCurrent ? styles.lineCompleted : ''}`} />}
+                    </div>
+                    <div className={`${styles.timelineStepLabel} ${isCurrent ? styles.current : styles.completed}`}>
+                      {step.status_comment}
+                    </div>
+                    
                   </div>
-                  <span className={styles.progressStepLabel}>{step.label}</span>
-                  {stepStatus === 'current' && <span className={styles.currentIndicator}>Current</span>}
-                </div>
-                {index < statusSteps.length - 1 && (
-                  <div className={`${styles.progressConnector} ${stepStatus === 'completed' ? styles.completed : ''}`} />
-                )}
-              </React.Fragment>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
+      )}
 
-        {/* Tracking History Table */}
-        {events.length > 0 && (
-          <div className={styles.tableContainer}>
-            <h3 className={styles.tableTitle}>Detailed Tracking History</h3>
-            <table className={styles.trackingTable}>
+      {/* Tracking History Table - Shows ALL detailed events */}
+      {timeline.length > 0 && (
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h3>📊 Tracking History</h3>
+          </div>
+          <div className={styles.cardBody}>
+            <div className={styles.trackingTableWrapper}>
+              <table className={styles.trackingTable}>
+                <thead>
+                  <tr>
+                    <th>Date & Time</th>
+                    <th>City</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {timeline.map((event, index) => (
+                    <tr key={event.t_id || index}>
+                      <td>{formatDate(event.status_timestamp)}</td>
+                      <td>📍 {event.location}</td>
+                      <td className={event.status_comment.toLowerCase().includes('delivered') ? styles.statusDelivered : ''}>
+                        {event.status_comment}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Receiver & POD Section */}
+      <div className={styles.card}>
+        <div className={styles.cardHeader}>
+          <h3>📋 Receiver & POD</h3>
+        </div>
+        <div className={styles.cardBody}>
+          <div className={styles.infoTableWrapper}>
+            <table className={styles.infoTable}>
               <thead>
-                <tr><th>Date & Time</th><th>Location</th><th>Status</th></tr>
+                <tr>
+                  <th>Receiver name</th>
+                  <th>National id</th>
+                  <th>POD</th>
+                </tr>
               </thead>
               <tbody>
-                {events.map((event, index) => (
-                  <tr key={index} className={index === 0 ? styles.latestRow : ''}>
-                    <td className={styles.dateCell}>
-                      {new Date(event.status_timestamp).toLocaleString('en-GB', {
-                        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                      })}
-                    </td>
-                    <td className={styles.cityCell}>{event.cityname || event.city || '-'}</td>
-                    <td className={styles.statusCell}>
-                      {event.status_comment}
-                      {index === 0 && <span className={styles.latestBadge}>Latest</span>}
-                    </td>
-                  </tr>
-                ))}
+                <tr>
+                  <td>{getReceiverName()}</td>
+                  <td>{getNationalId()}</td>
+                  <td>
+                    {podImageUrl && !podImageError ? (
+                      <div className={styles.podImageContainer}>
+                        <img 
+                          src={podImageUrl}
+                          alt="Proof of Delivery Signature"
+                          className={styles.podImage}
+                          onError={() => setPodImageError(true)}
+                          onClick={() => setShowFullImage(true)}
+                        />
+                        <button 
+                          className={styles.podZoomButton}
+                          onClick={() => setShowFullImage(true)}
+                        >
+                          🔍 Click to enlarge
+                        </button>
+                      </div>
+                    ) : (
+                      <span className={styles.noPod}>No POD available</span>
+                    )}
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
-        )}
-
-        {/* Additional Info */}
-        <div className={styles.receiverRow}>
-          <div className={styles.receiverItem}>
-            <span className={styles.receiverLabel}>Tracking Number</span>
-            <span className={styles.receiverValue}>{parcelDetails.barcode || trackingNumber}</span>
-          </div>
-          <div className={styles.receiverItem}>
-            <span className={styles.receiverLabel}>Waybill Number</span>
-            <span className={styles.receiverValue}>{parcelDetails.waybill || '-'}</span>
-          </div>
-          <div className={styles.receiverItem}>
-            <span className={styles.receiverLabel}>National ID</span>
-            <span className={styles.receiverValue}>{trackDetail?.national_id || '-'}</span>
-          </div>
-          <div className={styles.receiverItem}>
-            <span className={styles.receiverLabel}>Proof of Delivery</span>
-            <span className={styles.receiverValue}>{podImage ? '✓ Available' : '— Pending'}</span>
-          </div>
         </div>
+      </div>
 
-        {/* POD Image */}
-        {podImageUrl && (
-          <div className={styles.podImageWrapper}>
+      {/* Full Screen Image Modal */}
+      {showFullImage && podImageUrl && !podImageError && (
+        <div className={styles.modal} onClick={() => setShowFullImage(false)}>
+          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <button className={styles.modalClose} onClick={() => setShowFullImage(false)}>×</button>
             <img 
               src={podImageUrl}
-              alt="Proof of Delivery" 
-              className={styles.podImage}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none';
-              }}
+              alt="Proof of Delivery Signature - Full Size"
+              className={styles.modalImage}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

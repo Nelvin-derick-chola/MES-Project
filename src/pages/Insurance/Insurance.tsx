@@ -24,23 +24,20 @@ export const Insurance: React.FC = () => {
           <div className={styles.contentWrapper}>
             
             <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Shipment Insurance</h2>
+              <h2 className={styles.sectionTitle}>Insurance Coverage</h2>
               <p className={styles.text}>
-                Insurance is available at <strong>2% of the total value</strong> of goods being sent.
+                Insurance is available at a premium of <strong>2% of the declared value</strong> indicated on the purchase invoice of the parcel. Coverage is limited to the actual declared value less applicable excess.
               </p>
-              {/* <p className={styles.text}>
-                <strong>Insurance is Optional for each shipment.</strong>
-              </p> */}
             </div>
 
             <div className={styles.section}>
               <h2 className={styles.sectionTitle}>What Insurance Covers</h2>
               <ul className={styles.list}>
-                <li>Loss of the Shipment</li>
-                <li>Physical damage to the Shipment</li>
+                <li>Loss of the shipment</li>
+                <li>Physical damage to the shipment</li>
               </ul>
               <p className={styles.text}>
-                Coverage is for actual cash value only.
+                Coverage is limited to the actual cash/declared value only
               </p>
             </div>
 
@@ -51,6 +48,9 @@ export const Insurance: React.FC = () => {
                 <li>Loss or damage caused by delays</li>
                 <li>Consequential damages</li>
                 <li>Loss of profits or income</li>
+                <li>Loss or damage arising from incorrect information provided by the customer</li>
+                <li>Loss, damage, or expense caused by insufficient or unsuitable packaging</li>
+                <li>Refund of shipping costs for lost or damaged parcels</li>
               </ul>
             </div>
 
@@ -58,12 +58,42 @@ export const Insurance: React.FC = () => {
               <h2 className={styles.sectionTitle}>Time Limits for Claims</h2>
               <div className={styles.importantNotice}>
                 <p className={styles.text}>
-                  <strong>Written claim must be submitted within 24 hours</strong> of notification of loss or damage.
+                  All claims relating to loss or damage must be submitted in writing within <strong>24 hours</strong> of receiving notice of the loss or damage. Claims submitted after the 24-hour period will not be honored by the insurer.
                 </p>
               </div>
-              <p className={styles.text}>
-                Claims after 7 days will not be processed.
-              </p>
+            </div>
+
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>Mandatory Supporting Documents for Claims</h2>
+              <ul className={styles.list}>
+                <li>Copy of Customer's NRC, Passport or license</li>
+                <li>Demand letter</li>
+                <li>Invoice/receipt equivalent to the declared value of the goods</li>
+              </ul>
+            </div>
+
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>Additional Conditions</h2>
+              <div className={styles.highlightBox}>
+                <p className={styles.text}>
+                  <strong>Physical inspection and insurance are mandatory for high-value items including:</strong>
+                </p>
+                <ul className={styles.list}>
+                  <li>TVs</li>
+                  <li>Gaming consoles</li>
+                  <li>Laptops</li>
+                  <li>Smart phones</li>
+                  <li>Stoves and fridges</li>
+                  <li>Jewelry</li>
+                  <li>Mirrors/Breakable items</li>
+                </ul>
+              </div>
+              
+              <div className={styles.importantNotice}>
+                <p className={styles.text}>
+                  <strong>For uninsured parcels maximum liability is K500.</strong>
+                </p>
+              </div>
             </div>
 
             <div className={styles.section}>
@@ -71,11 +101,11 @@ export const Insurance: React.FC = () => {
               <div className={styles.contactCard}>
                 <div className={styles.contactRow}>
                   <span className={styles.contactLabel}>Email:</span>
-                  <span>claims@mercury.co.zm</span>
+                  <span>insurance@mercury.co.zm</span>
                 </div>
                 <div className={styles.contactRow}>
                   <span className={styles.contactLabel}>Phone:</span>
-                  <span>+260 971 269 390-29</span>
+                  <span>+260 760 000 056</span>
                 </div>
               </div>
             </div>

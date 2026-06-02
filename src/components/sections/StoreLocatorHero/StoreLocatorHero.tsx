@@ -18,7 +18,7 @@ export const StoreLocatorHero: React.FC = () => {
             <h1 className={styles.title}>Find a Mercury Express Location</h1>
           </div>
           <p className={styles.subtitle}>
-            Visit one of our {18}+ locations across Zambia for all your shipping and logistics needs
+            Visit one of our {24}+ locations across Zambia for all your shipping and logistics needs
           </p>
         </div>
       </Container>
